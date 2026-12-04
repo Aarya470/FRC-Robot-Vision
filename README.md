@@ -91,6 +91,20 @@ Command getPiece = new DriveToGamePieceCommand(
 
 `DriveToGamePieceCommand` drives forward and turns, so it works on any drivetrain. It sticks with the closest piece and stops when it gets there. If the piece goes under the bumper (out of view) while close and straight ahead, it creeps the rest of the way. If something could block the robot, add `.withTimeout(3)`.
 
+## A detection model for a new game
+
+Each season has new game pieces, so you need a new model after kickoff. Nothing in this library changes. Only the class numbers and heights in your robot code do.
+
+1. **Take pictures** with the camera that will be on the robot, mounted where it will be. Get robots and game pieces at many distances, angles and lighting. A few hundred is a good start.
+2. **Label them.** Draw boxes and give each kind of thing a name, for example `piece`, `red-robot`, `blue-robot`. Roboflow is a common free tool for this.
+3. **Train and convert** the model for your camera:
+   - **Limelight**: train a model for the Neural Detector pipeline and upload it, with its labels file, on the Limelight's web page. See the [Limelight docs](https://docs.limelightvision.io).
+   - **PhotonVision**: PhotonVision runs models on an Orange Pi 5 or Rubik Pi 3. It doesn't train models, but it has a notebook that converts them. Upload the model on the **Object Detection** tab of its settings page. See [About Object Detection](https://docs.photonvision.org/en/latest/docs/objectDetection/about-object-detection.html).
+4. **Find the class numbers.** The camera's web page shows the class number of each box. They follow the order of the names in your labels.
+5. **Update your robot code** in one place: the `...Classes(...)` numbers, `gamePieceHeight(...)` (the middle of the new game piece, in meters), and `robotHeight(...)` if needed.
+6. **Check the camera height.** The camera's lens must be at least about 0.15 m above or below the middle of what it looks for, or it can't tell how far away it is. Run `tools/camera_check.py` with a game piece at a measured distance.
+7. **Test it**: put the dashboard entry on screen and check the status says `OK` and the distances are right.
+
 ## Simulation
 
 `Camera.simulated(() -> robotPositions, () -> gamePiecePositions)` makes a pretend camera that sees robots and game pieces where you say they are on the field. Give it `usePose(...)`.
