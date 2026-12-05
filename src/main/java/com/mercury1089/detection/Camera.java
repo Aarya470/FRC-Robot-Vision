@@ -39,6 +39,12 @@ public abstract class Camera implements Sendable {
   /** Sightings older than this are forgotten, in seconds */
   static final double MAX_AGE_SECONDS = 0.25;
 
+  /**
+   * Half of a robot's depth with bumpers. The box around a robot is mostly its near side, so a
+   * robot measured from its box is about this much closer than its middle.
+   */
+  static final double ROBOT_HALF_DEPTH = 0.45;
+
   // Where the camera is on the robot
   private boolean mounted = false;
   private double mountForward;
@@ -401,6 +407,9 @@ public abstract class Camera implements Sendable {
       if (position == null) {
         double height = (type == Sighting.Type.ROBOT) ? robotHeight : gamePieceHeight;
         position = anglesToPosition(detection.txDegrees, detection.tyDegrees, height);
+        if (position != null && type == Sighting.Type.ROBOT) {
+          position = toRobotMiddle(position);
+        }
       }
       if (position == null) {
         whyNothing =
@@ -468,6 +477,17 @@ public abstract class Camera implements Sendable {
    * @return ROBOT, GAME_PIECE, or null for a class we weren't told about. A class listed as both
    *     counts as a robot.
    */
+  /** Move a robot's near side back to its middle, along the line from the camera. */
+  private Translation2d toRobotMiddle(Translation2d nearSide) {
+    Translation2d camera = new Translation2d(mountForward, mountLeft);
+    Translation2d fromCamera = nearSide.minus(camera);
+    double distance = fromCamera.getNorm();
+    if (distance < 1e-6) {
+      return nearSide;
+    }
+    return camera.plus(fromCamera.times((distance + ROBOT_HALF_DEPTH) / distance));
+  }
+
   private Sighting.Type typeOf(int classId) {
     if (robotClasses.contains(classId)
         || redRobotClasses.contains(classId)

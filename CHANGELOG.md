@@ -3,6 +3,7 @@
 ## 2.0.1
 
 - Fixed: a PhotonVision camera could show a box around a robot or game piece while the robot code saw nothing ("Robots seen" stayed 0). This happened when PhotonVision's clock wasn't synced with the robot's, so every picture looked too old. Sightings now go by when the picture arrives, and the camera's time is only used when it makes sense.
+- Robots are placed at their middle. The box around a robot is mostly its near side, so robots used to be placed about 0.4 m closer than they are. Game pieces are small, so they don't change.
 
 ## 2.0.0
 

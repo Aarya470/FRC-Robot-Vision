@@ -287,4 +287,13 @@ public class CameraTest {
     showTakenAt(camera, camera.time - 0.08, new double[] {1, 0, 0});
     assertEquals(1, camera.getRobots().size());
   }
+
+  @Test
+  public void robotsArePlacedAtTheirMiddleNotTheirNearSide() {
+    // The box's middle is 1 m ahead (near side of the robot); its middle is half a robot farther
+    TestCamera camera = camera();
+    camera.show(new double[] {1, 0, 0}, new double[] {0, 0, 0});
+    assertEquals(1.0 + Camera.ROBOT_HALF_DEPTH, camera.getClosestRobot().getDistanceMeters(), CLOSE);
+    assertEquals(1.0, camera.getClosestGamePiece().getDistanceMeters(), CLOSE); // pieces are small
+  }
 }
