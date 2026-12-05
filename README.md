@@ -119,7 +119,7 @@ This shows the status and how many robots and game pieces it sees. If the status
 
 | Status | What to do |
 | --- | --- |
-| `Sees nothing` | Working, but nothing is in view |
+| `Sees nothing` | Working, but nothing is in view. If the camera's own page shows a box anyway, use version 2.0.1 or newer |
 | `No data from limelight-front ...` | Check the name, and that the camera is on. For PhotonVision, also that PhotonLib's version matches |
 | `No new pictures from limelight-front` | The Limelight stopped sending pictures. Check it is running a neural detector pipeline |
 | `No classes set: ...` | Add `robotClasses(...)` or `gamePieceClasses(...)` |

@@ -253,4 +253,38 @@ public class CameraTest {
     Sighting piece = withPose.getClosestGamePiece();
     assertEquals(2.0, piece.getRobotRelativePosition().getX(), CLOSE); // straight ahead
   }
+
+  // ---------------------------------------------------------------- the camera's clock
+
+  /** The next picture was taken at this time on the camera's clock */
+  static void showTakenAt(TestCamera camera, double takenAt, double[] thing) {
+    camera.next = new Camera.Frame(takenAt);
+    camera.next.detections.add(new Camera.Detection((int) thing[0], thing[1], thing[2]));
+  }
+
+  @Test
+  public void aCameraClockThatIsBehindStillCounts() {
+    // PhotonVision's clock not synced with the robot: its times can be far off
+    TestCamera camera = camera();
+    showTakenAt(camera, camera.time - 500, new double[] {1, 0, 0});
+    assertEquals(1, camera.getRobots().size());
+    assertEquals("OK", camera.getStatus());
+  }
+
+  @Test
+  public void aCameraClockThatIsAheadStillCounts() {
+    TestCamera camera = camera();
+    showTakenAt(camera, camera.time + 500, new double[] {1, 0, 0});
+    assertEquals(1, camera.getRobots().size());
+    // and it is forgotten 0.25 s after it arrived, like any other sighting
+    camera.time += 0.3;
+    assertEquals(0, camera.getRobots().size());
+  }
+
+  @Test
+  public void aNormalDelayStillCounts() {
+    TestCamera camera = camera();
+    showTakenAt(camera, camera.time - 0.08, new double[] {1, 0, 0});
+    assertEquals(1, camera.getRobots().size());
+  }
 }

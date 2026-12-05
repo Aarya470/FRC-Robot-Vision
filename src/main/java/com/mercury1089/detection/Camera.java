@@ -62,6 +62,7 @@ public abstract class Camera implements Sendable {
   private List<Sighting> sightings = new ArrayList<>();
   private String status = "No pictures yet";
   private double lastUpdateTime = -1;
+  private double sightingsArrivedAt = -1;
 
   // The robot's recent poses, so a picture can be placed using where the robot was when the
   // picture was taken (pictures arrive a little late)
@@ -356,10 +357,15 @@ public abstract class Camera implements Sendable {
     Frame frame = readFrame();
     if (frame != null) {
       sightings = makeSightings(frame);
+      sightingsArrivedAt = now;
     }
 
-    // Forget sightings that are too old
-    sightings.removeIf(sighting -> now - sighting.getTimestampSeconds() > MAX_AGE_SECONDS);
+    // Forget sightings that are too old. This goes by when the picture arrived, not the time the
+    // camera put on it: a camera's clock can be far off from the robot's (for example when
+    // PhotonVision's time sync isn't working), and then every sighting would look too old.
+    if (!sightings.isEmpty() && now - sightingsArrivedAt > MAX_AGE_SECONDS) {
+      sightings = new ArrayList<>();
+    }
     if (status.equals("OK") && sightings.isEmpty()) {
       status = "Sees nothing";
     }
@@ -381,7 +387,8 @@ public abstract class Camera implements Sendable {
       return found;
     }
 
-    Pose2d pose = poseWhenTaken(frame.timestampSeconds);
+    double takenAt = believableTime(frame.timestampSeconds);
+    Pose2d pose = poseWhenTaken(takenAt);
     String whyNothing = "Sees nothing";
     for (Detection detection : frame.detections) {
       Sighting.Type type = typeOf(detection.classId);
@@ -417,7 +424,7 @@ public abstract class Camera implements Sendable {
               detection.classId,
               position,
               fieldPosition,
-              frame.timestampSeconds));
+              takenAt));
     }
 
     status = found.isEmpty() ? whyNothing : "OK";
@@ -484,6 +491,18 @@ public abstract class Camera implements Sendable {
   }
 
   /** @return where the robot was when a picture was taken, or null without usePose(...) */
+  /**
+   * The time the camera says the picture was taken, if that makes sense. If the camera's clock is
+   * off from the robot's (the time is in the future, or more than a second ago), use now instead.
+   */
+  private double believableTime(double cameraTime) {
+    double now = now();
+    if (cameraTime > now + 0.05 || cameraTime < now - 1.0) {
+      return now;
+    }
+    return cameraTime;
+  }
+
   private Pose2d poseWhenTaken(double timestampSeconds) {
     if (robotPose == null) {
       return null;
