@@ -143,7 +143,7 @@ Add a `## X.Y.Z` section to `CHANGELOG.md`, then push a tag like `vX.Y.Z`. The r
 
 ## Use it with PathPlanner
 
-[PathPlanner Backup Paths](https://github.com/Aarya470/pathplanner-backup-reactive-autos-paths) can use these cameras to wait, divert or pick up game pieces in the middle of an auto.
+[Mercurial](https://github.com/Aarya470/Mercurial-Reactive-Pathing) can use these cameras to wait, divert or pick up game pieces in the middle of an auto.
 
 ## License
 
