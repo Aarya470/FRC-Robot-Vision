@@ -28,10 +28,10 @@
           "name": "RobotDetection-java-2.0.2.jar",
           "url": "RobotDetection-java-2.0.2.jar",
           "size": 20134,
-          "sha512": "ea26e6721f61ac3a3f408a0c3128013c0faca0236e4c3371611c7bad806b71897fceb88b89f6287156fa8431f0ba939f159e92bb9a5fe89eb585b33e16f0ddf7",
-          "sha256": "9cb8b23508691b10742e09bec7cbecbda373633f194692f5fde6fe299ef42c19",
-          "sha1": "20f6d19960987a8a8b8d4825d2eb26d9ecfb7e14",
-          "md5": "6b27913f195c2c44919d7114012ce7bf"
+          "sha512": "855edbdb729843e463c32346f0b55dc31ff863c0575f955cc512c993ea6d18c878c977f726ec8a33add8d6449550f23f787351f699f04524114545db445de1fc",
+          "sha256": "aa797e0272c60088fa8631867531c1978ac78142810e18cbda338c69f44c0b34",
+          "sha1": "560da23d677ca36f37d74c44dc8a56a22e6ce345",
+          "md5": "6c5ec4ef30d384e4df47e662b7204b34"
         }
       ]
     },
@@ -49,10 +49,10 @@
           "name": "RobotDetection-java-2.0.2.jar",
           "url": "RobotDetection-java-2.0.2.jar",
           "size": 20134,
-          "sha512": "ea26e6721f61ac3a3f408a0c3128013c0faca0236e4c3371611c7bad806b71897fceb88b89f6287156fa8431f0ba939f159e92bb9a5fe89eb585b33e16f0ddf7",
-          "sha256": "9cb8b23508691b10742e09bec7cbecbda373633f194692f5fde6fe299ef42c19",
-          "sha1": "20f6d19960987a8a8b8d4825d2eb26d9ecfb7e14",
-          "md5": "6b27913f195c2c44919d7114012ce7bf"
+          "sha512": "855edbdb729843e463c32346f0b55dc31ff863c0575f955cc512c993ea6d18c878c977f726ec8a33add8d6449550f23f787351f699f04524114545db445de1fc",
+          "sha256": "aa797e0272c60088fa8631867531c1978ac78142810e18cbda338c69f44c0b34",
+          "sha1": "560da23d677ca36f37d74c44dc8a56a22e6ce345",
+          "md5": "6c5ec4ef30d384e4df47e662b7204b34"
         }
       ]
     },
@@ -69,10 +69,10 @@
           "name": "RobotDetection-java-2.0.2-sources.jar",
           "url": "RobotDetection-java-2.0.2-sources.jar",
           "size": 10589,
-          "sha512": "95b7bd4092975e83300f432aed338a3585a10c8af2e1e1c4fa6d61bc7d9265cada95b3809511e2acd22f7a6b8afa095b3f4a745cf148029c406b6d732deafb20",
-          "sha256": "2f30d9257f215e4780e24b864c99ed2b74c4dac78dbf44f12d5314647cbde134",
-          "sha1": "49054b5ea9ad7f18e5cfe87e9b819a0e1a6bf888",
-          "md5": "88dea7656122ca3774b1d7bff70cbc41"
+          "sha512": "f26d5378c9f305b65f9693c4450d25023c3aeb6fbc4f507b8f32effe3371189b4b4d6e3c7a950fca526d8d09fb08ab87ee01cfb429bc83f118e8b63d138412d3",
+          "sha256": "a4e8d9f2df5d43febff5b84ce1a5bb7661d3bc223f63ce18aa12d7301b8e2f41",
+          "sha1": "537aa3c71bc09390617b1e92f901e879e1f997d9",
+          "md5": "0f15a808cd5bb03e14c56210203203b3"
         }
       ]
     },
@@ -89,10 +89,10 @@
           "name": "RobotDetection-java-2.0.2-javadoc.jar",
           "url": "RobotDetection-java-2.0.2-javadoc.jar",
           "size": 100016,
-          "sha512": "9d1c228393fd59d9d2449d1b530cd3274de394825e60f77b8cf4663720fb60de877a12dab7ce093fb9561c6bdb9430ee974b71f90d08a68233e5f41e1ad3b07f",
-          "sha256": "3ecf2612ef4b36349c8f5184d78aa2dfb4ab8c30969cbc44db0d42fcef5c1571",
-          "sha1": "481c2e447dd580ee7add5267a1cd6e99cc7d3459",
-          "md5": "1cea76aaf244854c0ce4ce3e4d93a343"
+          "sha512": "c86c602a7d0f45036870bb2a0239b8e9742c5530fe4ded20862f6f3ced2b40845952c33e6f66e8deacde28fbc737645aa7fa2caa683c8f12b9f9af97ce905a44",
+          "sha256": "e505381bdc58a8db241b8283c76b39abe7eb6460c7959a1d99a8f1fbdd05544c",
+          "sha1": "af6c1e7b2487656302d54b7a522b37004b79969c",
+          "md5": "a30ec1e4793faff1982f2ddbc3c8baea"
         }
       ]
     }
