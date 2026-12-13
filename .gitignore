@@ -4,3 +4,6 @@ build/
 .idea/
 .vscode/
 bin/
+
+# Python
+__pycache__/

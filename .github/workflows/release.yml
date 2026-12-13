@@ -1,17 +1,24 @@
 name: Release
 
-# Runs when you push a tag like v1.0.0. Builds the library, publishes it to GitHub Pages
-# (where WPILib downloads it from), and makes a GitHub release with the notes from CHANGELOG.md.
+# Runs when you push a tag like v1.0.0 (or by hand, or from dependency-sync, with the version).
+# Builds the library, publishes it to GitHub Pages (where WPILib downloads it from), and makes a
+# GitHub release with the notes from CHANGELOG.md.
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        type: string
+        description: Version to release, for example 2.0.2 (its tag must exist)
+        required: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -22,11 +29,17 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref }}
 
       - name: Read the version from the tag
         id: v
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if ! grep -qx "## $V" CHANGELOG.md; then
             echo "::error::CHANGELOG.md has no '## $V' section. Add the release notes for $V first."
@@ -47,6 +60,8 @@ jobs:
         env:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
+          # The FRC year is the year of the WPILib it's built against
+          FRC_YEAR=$(sed -n "s/^def wpilibVersion = '\([0-9]\{4\}\).*/\1/p" build.gradle)
           mkdir -p site/repo
           cp -r build/repo/. site/repo/
           cat > site/RobotDetection.json <<JSON
@@ -55,7 +70,7 @@ jobs:
               "name": "RobotDetection",
               "version": "${VERSION}",
               "uuid": "69302fcf-8d64-4e4a-abe9-2343d663ce20",
-              "frcYear": "2026",
+              "frcYear": "${FRC_YEAR}",
               "mavenUrls": [
                   "${SITE_URL}/repo"
               ],

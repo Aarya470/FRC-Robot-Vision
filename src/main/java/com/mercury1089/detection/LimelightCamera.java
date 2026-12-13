@@ -16,54 +16,52 @@ import edu.wpi.first.networktables.NetworkTableInstance;
  * </ul>
  */
 class LimelightCamera extends Camera {
-  private final String name;
-  private final NetworkTable table;
-  private double lastHeartbeat = -1;
-  private double lastNewPictureTime = -1;
+    private final String name;
+    private final NetworkTable table;
+    private double lastHeartbeat = -1;
+    private double lastNewPictureTime = -1;
 
-  LimelightCamera(String name) {
-    if (name == null || name.isBlank()) {
-      name = "limelight";
+    LimelightCamera(String name) {
+        if (name == null || name.isBlank()) {
+            name = "limelight";
+        }
+        this.name = name;
+        this.table = NetworkTableInstance.getDefault().getTable(name);
     }
-    this.name = name;
-    this.table = NetworkTableInstance.getDefault().getTable(name);
-  }
 
-  @Override
-  Frame readFrame() {
-    double now = now();
-    double heartbeat = table.getEntry("hb").getDouble(-1);
+    @Override
+    Frame readFrame() {
+        double now = now();
+        double heartbeat = table.getEntry("hb").getDouble(-1);
 
-    if (heartbeat < 0) {
-      Frame frame = new Frame(now);
-      frame.problem = "No data from " + name + " (check the name and that it is on)";
-      return frame;
-    }
-    if (heartbeat == lastHeartbeat) {
-      // No new picture. After half a second with none, say so.
-      if (now - lastNewPictureTime > 0.5) {
-        Frame frame = new Frame(now);
-        frame.problem = "No new pictures from " + name;
+        if (heartbeat < 0) {
+            Frame frame = new Frame(now);
+            frame.problem = "No data from " + name + " (check the name and that it is on)";
+            return frame;
+        }
+        if (heartbeat == lastHeartbeat) {
+            if (now - lastNewPictureTime > 0.5) {
+                Frame frame = new Frame(now);
+                frame.problem = "No new pictures from " + name;
+                return frame;
+            }
+            return null;
+        }
+        lastHeartbeat = heartbeat;
+        lastNewPictureTime = now;
+
+        double latencyMs = table.getEntry("tl").getDouble(0) + table.getEntry("cl").getDouble(0);
+        Frame frame = new Frame(now - latencyMs / 1000.0);
+        readDetections(table.getEntry("rawdetections").getDoubleArray(new double[0]), frame);
         return frame;
-      }
-      return null;
     }
-    lastHeartbeat = heartbeat;
-    lastNewPictureTime = now;
 
-    double latencyMs = table.getEntry("tl").getDouble(0) + table.getEntry("cl").getDouble(0);
-    Frame frame = new Frame(now - latencyMs / 1000.0);
-    readDetections(table.getEntry("rawdetections").getDoubleArray(new double[0]), frame);
-    return frame;
-  }
-
-  /** Add each thing in Limelight's "rawdetections" numbers to the picture. */
-  static void readDetections(double[] raw, Frame frame) {
-    for (int start = 0; start + 12 <= raw.length; start += 12) {
-      int classId = (int) raw[start];
-      double tx = raw[start + 1];
-      double ty = raw[start + 2];
-      frame.detections.add(new Detection(classId, tx, ty));
+    static void readDetections(double[] raw, Frame frame) {
+        for (int start = 0; start + 12 <= raw.length; start += 12) {
+            int classId = (int) raw[start];
+            double tx = raw[start + 1];
+            double ty = raw[start + 2];
+            frame.detections.add(new Detection(classId, tx, ty));
+        }
     }
-  }
 }

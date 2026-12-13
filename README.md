@@ -38,7 +38,7 @@ Camera frontCamera = Camera.limelight("limelight-front")   // or Camera.photonVi
     .redRobotClasses(1)
     .blueRobotClasses(2)
     .gamePieceClasses(0)
-    .usePose(drivetrain::getPose);   // optional
+    .usePose(() -> drivetrain.getPose());   // optional
 ```
 
 **`mountedAt(forward, left, height, tiltDown, facing)`**, measured from the robot's center on the floor:
@@ -54,7 +54,7 @@ Mount the camera well above (or below) the middle of the things it looks for. A 
 
 **Optional:**
 
-- `usePose(drivetrain::getPose)`: sightings also get field positions
+- `usePose(() -> drivetrain.getPose())`: sightings also get field positions
 - `robotHeight(meters)` (default 0.4) and `gamePieceHeight(meters)` (default 0.08): how high the middle of each is
 - `maxDistance(meters)` (default 8): ignore anything farther
 
@@ -73,7 +73,7 @@ A `Sighting` has `getDistanceMeters()`, `getAngleDegrees()` (0 ahead, 90 left), 
 ## Commands and triggers
 
 ```java
-frontCamera.robotNearby(1.5).onTrue(Commands.print("Robot close!"));
+frontCamera.robotNearby(1.5).onTrue(new PrintCommand("Robot close!"));
 intakeCamera.gamePieceSeen().whileTrue(leds.showGreen());
 
 Command waitForPiece = intakeCamera.waitUntilSeesGamePiece();
@@ -81,7 +81,7 @@ Command waitForClearPath = frontCamera.waitUntilNoRobotWithin(2.0);
 
 Command getPiece = new DriveToGamePieceCommand(
         intakeCamera,
-        drivetrain::driveRobotRelative,   // your method that takes robot-relative ChassisSpeeds
+        (speeds) -> drivetrain.driveRobotRelative(speeds),   // your method that takes robot-relative ChassisSpeeds
         2.0,                              // top speed, meters per second
         true,                             // true if the intake is on the back
         0.5,                              // stop when the piece is this close to the robot's center
@@ -104,6 +104,15 @@ Each season has new game pieces, so you need a new model after kickoff. Nothing 
 5. **Update your robot code** in one place: the `...Classes(...)` numbers, `gamePieceHeight(...)` (the middle of the new game piece, in meters), and `robotHeight(...)` if needed.
 6. **Check the camera height.** The camera's lens must be at least about 0.15 m above or below the middle of what it looks for, or it can't tell how far away it is. Run `tools/camera_check.py` with a game piece at a measured distance.
 7. **Test it**: put the dashboard entry on screen and check the status says `OK` and the distances are right.
+
+## Staying up to date (automatic)
+
+The **Follow WPILib and PhotonLib** workflow (`.github/workflows/dependency-sync.yml`, using `tools/dependency_sync.py`) runs every morning:
+
+- **A newer WPILib or PhotonLib in the same FRC year:** it builds and tests Robot Detection with them and, if that passes, pushes the change to main. No release: teams' projects choose their own versions, so this just checks Robot Detection still works with the newest ones.
+- **A new FRC year** (once WPILib and PhotonLib both have a stable release for it): it builds and tests with them and, if that passes, publishes the next version marked for the new year. Reactive Autonomous Pathing's own update waits for this release.
+
+If the build or a test fails, it pushes the work to a `dependency-sync` branch and opens an issue instead. Run it any time from **Actions > Follow WPILib and PhotonLib > Run workflow**.
 
 ## Simulation
 

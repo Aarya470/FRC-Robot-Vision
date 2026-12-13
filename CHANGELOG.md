@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- The code is rewritten in the same simple style as FRC Team 1089's robot code: 4-space indents, plain `if`/`else` instead of `? :`, `new WaitUntilCommand(...)` instead of `Commands.waitUntil(...)`, and fewer comments. Nothing a team calls has changed, and every test still passes.
+- This library now follows new WPILib and PhotonLib releases on its own: every day it checks for new versions, and in a new FRC year it releases a version built for that year.
+
 ## 2.0.1
 
 - Fixed: a PhotonVision camera could show a box around a robot or game piece while the robot code saw nothing ("Robots seen" stayed 0). This happened when PhotonVision's clock wasn't synced with the robot's, so every picture looked too old. Sightings now go by when the picture arrives, and the camera's time is only used when it makes sense.

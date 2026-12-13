@@ -1,0 +1,112 @@
+name: Follow WPILib and PhotonLib
+
+# Every day, move Robot Detection to the newest stable WPILib and PhotonLib
+# (tools/dependency_sync.py) and run the tests:
+# - In the same FRC year: if the tests pass, push to main (no release: teams' projects pick their
+#   own versions, this checks Robot Detection still works with the new ones).
+# - A new FRC year (once both have a stable release for it): if the tests pass, push, tag and
+#   publish the next version, marked for the new year.
+# If the tests fail, push the work to a branch and open an issue instead.
+
+on:
+  schedule:
+    - cron: '23 11 * * *' # every day, 6:23 am Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: dependency-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Move to the newest versions
+        id: update
+        run: python3 tools/dependency_sync.py update
+
+      - uses: actions/setup-java@v5
+        if: steps.update.outputs.result != 'none'
+        with:
+          java-version: '17'
+          distribution: 'zulu'
+
+      - name: Build and test
+        if: steps.update.outputs.result != 'none'
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Push (same year)
+        if: steps.update.outputs.result == 'updated' && github.ref == 'refs/heads/main'
+        run: |
+          git push origin HEAD:main
+          echo "${{ steps.update.outputs.summary }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push and release (new year)
+        if: steps.update.outputs.result == 'new-year' && github.ref == 'refs/heads/main'
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          git tag "v${VERSION}"
+          # Both or neither: a tag without main would block every later run
+          git push --atomic origin HEAD:main "v${VERSION}"
+          # A push from this workflow doesn't start other workflows, so start the release by hand
+          gh workflow run release.yml --ref main -f version="${VERSION}"
+          echo "Released v${VERSION}: ${{ steps.update.outputs.summary }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push the work to a branch
+        id: branch
+        if: always() && steps.update.outcome == 'success' && steps.update.outputs.result != 'none' && failure()
+        run: |
+          BRANCH="dependency-sync"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          echo "name=${BRANCH}" >> "$GITHUB_OUTPUT"
+
+      - name: Open an issue
+        if: always() && failure()
+        env:
+          SUMMARY: ${{ steps.update.outputs.summary }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Moving to newer WPILib or PhotonLib needs a hand"
+          {
+            echo "The daily update stopped: [see the run](${RUN_URL})."
+            echo
+            if [ -n "${SUMMARY}" ]; then
+              echo "It tried: **${SUMMARY}**. The build or a test failed with the new versions."
+              echo
+              echo "The work is on the \`${BRANCH}\` branch. Fix it there, push it to main, and (for a new year) run the **Release** workflow with the version from CHANGELOG.md."
+            else
+              echo "The update script stopped before changing anything. The run log says why."
+            fi
+          } > issue.md
+          EXISTING=$(gh issue list --state open --search "\"${TITLE}\" in:title" --json number --jq '.[0].number')
+          if [ -n "${EXISTING}" ]; then
+            gh issue comment "${EXISTING}" --body-file issue.md
+          else
+            gh issue create --title "${TITLE}" --body-file issue.md
+          fi
+
+      # GitHub turns off scheduled workflows in a repository with no commits for 60 days.
+      # Switching this one off and on again counts as activity, so it keeps running.
+      - name: Keep the daily check switched on
+        if: always() && github.event_name == 'schedule'
+        run: |
+          LAST=$(git log -1 --format=%ct origin/main)
+          if [ $(( $(date +%s) - LAST )) -gt $(( 45 * 24 * 3600 )) ]; then
+            gh workflow disable dependency-sync.yml || true
+            for i in 1 2 3 4 5; do gh workflow enable dependency-sync.yml && break; sleep 10; done
+          fi
