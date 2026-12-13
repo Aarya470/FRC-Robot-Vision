@@ -1,0 +1,100 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.aarya470",
+    "module": "RobotDetection-java",
+    "version": "2.0.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.3"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "files": [
+        {
+          "name": "RobotDetection-java-2.0.2.jar",
+          "url": "RobotDetection-java-2.0.2.jar",
+          "size": 20134,
+          "sha512": "ea26e6721f61ac3a3f408a0c3128013c0faca0236e4c3371611c7bad806b71897fceb88b89f6287156fa8431f0ba939f159e92bb9a5fe89eb585b33e16f0ddf7",
+          "sha256": "9cb8b23508691b10742e09bec7cbecbda373633f194692f5fde6fe299ef42c19",
+          "sha1": "20f6d19960987a8a8b8d4825d2eb26d9ecfb7e14",
+          "md5": "6b27913f195c2c44919d7114012ce7bf"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "RobotDetection-java-2.0.2.jar",
+          "url": "RobotDetection-java-2.0.2.jar",
+          "size": 20134,
+          "sha512": "ea26e6721f61ac3a3f408a0c3128013c0faca0236e4c3371611c7bad806b71897fceb88b89f6287156fa8431f0ba939f159e92bb9a5fe89eb585b33e16f0ddf7",
+          "sha256": "9cb8b23508691b10742e09bec7cbecbda373633f194692f5fde6fe299ef42c19",
+          "sha1": "20f6d19960987a8a8b8d4825d2eb26d9ecfb7e14",
+          "md5": "6b27913f195c2c44919d7114012ce7bf"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "RobotDetection-java-2.0.2-sources.jar",
+          "url": "RobotDetection-java-2.0.2-sources.jar",
+          "size": 10589,
+          "sha512": "95b7bd4092975e83300f432aed338a3585a10c8af2e1e1c4fa6d61bc7d9265cada95b3809511e2acd22f7a6b8afa095b3f4a745cf148029c406b6d732deafb20",
+          "sha256": "2f30d9257f215e4780e24b864c99ed2b74c4dac78dbf44f12d5314647cbde134",
+          "sha1": "49054b5ea9ad7f18e5cfe87e9b819a0e1a6bf888",
+          "md5": "88dea7656122ca3774b1d7bff70cbc41"
+        }
+      ]
+    },
+    {
+      "name": "javadocElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "RobotDetection-java-2.0.2-javadoc.jar",
+          "url": "RobotDetection-java-2.0.2-javadoc.jar",
+          "size": 100016,
+          "sha512": "9d1c228393fd59d9d2449d1b530cd3274de394825e60f77b8cf4663720fb60de877a12dab7ce093fb9561c6bdb9430ee974b71f90d08a68233e5f41e1ad3b07f",
+          "sha256": "3ecf2612ef4b36349c8f5184d78aa2dfb4ab8c30969cbc44db0d42fcef5c1571",
+          "sha1": "481c2e447dd580ee7add5267a1cd6e99cc7d3459",
+          "md5": "1cea76aaf244854c0ce4ce3e4d93a343"
+        }
+      ]
+    }
+  ]
+}
