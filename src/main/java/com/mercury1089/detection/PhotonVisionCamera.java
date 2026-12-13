@@ -5,10 +5,8 @@ import org.photonvision.PhotonCamera;
 import org.photonvision.targeting.PhotonPipelineResult;
 import org.photonvision.targeting.PhotonTrackedTarget;
 
-/**
- * A PhotonVision camera running an object detection pipeline. Made with {@link
- * Camera#photonVision}. It is in its own file so teams without PhotonLib can still use the rest.
- */
+/** A PhotonVision camera running an object detection pipeline. Made with {@link Camera#photonVision}. */
+// It's in its own file so teams without PhotonLib can still use everything else.
 class PhotonVisionCamera extends Camera {
     private final PhotonCamera camera;
 
@@ -28,6 +26,7 @@ class PhotonVisionCamera extends Camera {
             return null;
         }
 
+        // we only care about the newest picture
         PhotonPipelineResult newest = results.get(results.size() - 1);
         Frame frame = new Frame(newest.getTimestampSeconds());
         for (PhotonTrackedTarget target : newest.getTargets()) {
@@ -36,6 +35,8 @@ class PhotonVisionCamera extends Camera {
         return frame;
     }
 
+    // PhotonVision and Limelight measure the up/down angle a little differently.
+    // this converts PhotonVision's so Camera can use the same math for both
     static double pitchToTy(double yawDegrees, double pitchDegrees) {
         double tanPitch = Math.tan(Math.toRadians(pitchDegrees));
         double cosYaw = Math.cos(Math.toRadians(yawDegrees));

@@ -35,10 +35,13 @@ import java.util.function.Supplier;
  * know how high the camera is and how high the thing is, so we follow that line from the camera
  * until it reaches the thing's height. That is where the thing is.
  */
+// This is the main file. LimelightCamera and PhotonVisionCamera only read the boxes from the
+// camera. Everything else (turning angles into spots, sorting robots vs pieces) happens in here.
 public abstract class Camera implements Sendable {
-    static final double MAX_AGE_SECONDS = 0.25;
-    static final double ROBOT_HALF_DEPTH = 0.45;
+    static final double MAX_AGE_SECONDS = 0.25; // forget what we saw if no new picture for this long
+    static final double ROBOT_HALF_DEPTH = 0.45; // the camera sees the near side of a robot, the middle is about this much further
 
+    // where the camera is on the robot (from mountedAt)
     private boolean mounted = false;
     private double mountForward;
     private double mountLeft;
@@ -46,6 +49,7 @@ public abstract class Camera implements Sendable {
     private double mountTiltDown;
     private double mountFacing;
 
+    // which class numbers from the model are robots / pieces
     private final Set<Integer> robotClasses = new HashSet<>();
     private final Set<Integer> redRobotClasses = new HashSet<>();
     private final Set<Integer> blueRobotClasses = new HashSet<>();
@@ -56,11 +60,14 @@ public abstract class Camera implements Sendable {
     private double maxDistance = 8.0;
     private Supplier<Pose2d> robotPose = null;
 
+    // what we see right now
     private List<Sighting> sightings = new ArrayList<>();
     private String status = "No pictures yet";
     private double lastUpdateTime = -1;
     private double sightingsArrivedAt = -1;
 
+    // where the robot was over the last 1.5 s. pictures are a bit old by the time they get here,
+    // so we use where the robot WAS when the picture was taken
     private final TimeInterpolatableBuffer<Pose2d> poseHistory = TimeInterpolatableBuffer.createBuffer(1.5);
 
     Camera() {}
@@ -260,6 +267,9 @@ public abstract class Camera implements Sendable {
         builder.addIntegerProperty("Game pieces seen", () -> getGamePieces().size(), null);
     }
 
+    // ---------------------------------------------------------------- the inside stuff
+
+    // one box from the camera: its class and which way it is (angles), or a spot (sim camera)
     static class Detection {
         final int classId;
         final double txDegrees;
@@ -281,6 +291,7 @@ public abstract class Camera implements Sendable {
         }
     }
 
+    // one picture's worth of boxes
     static class Frame {
         final double timestampSeconds;
         final List<Detection> detections = new ArrayList<>();
@@ -291,6 +302,7 @@ public abstract class Camera implements Sendable {
         }
     }
 
+    // each camera type reads its newest picture here (null = no new picture)
     abstract Frame readFrame();
 
     /** @return the time now, in seconds. Tests replace this. */
@@ -298,6 +310,7 @@ public abstract class Camera implements Sendable {
         return Timer.getFPGATimestamp();
     }
 
+    // grab the newest picture. every getter calls this, so we skip it if we already did it this loop
     private void update() {
         double now = now();
         if (lastUpdateTime >= 0 && now - lastUpdateTime < 0.005) {
@@ -323,6 +336,7 @@ public abstract class Camera implements Sendable {
         }
     }
 
+    // turns a picture's boxes into sightings. also sets the status, so you can see WHY it sees nothing
     List<Sighting> makeSightings(Frame frame) {
         List<Sighting> found = new ArrayList<>();
         if (frame.problem != null) {
@@ -384,6 +398,12 @@ public abstract class Camera implements Sendable {
         return found;
     }
 
+    // the main math: angles from the camera -> a spot on the floor (relative to the robot).
+    // 1. make a line pointing where the camera saw the thing
+    // 2. tilt it by how the camera is tilted
+    // 3. follow it until it gets to the thing's height (like a robot's middle, or a piece on the floor)
+    // 4. turn and move it by where the camera is on the robot
+    // returns null if the line never gets to that height (like looking up at something on the floor)
     Translation2d anglesToPosition(double txDegrees, double tyDegrees, double thingHeight) {
         double x = 1.0;
         double y = -Math.tan(Math.toRadians(txDegrees));
@@ -405,6 +425,7 @@ public abstract class Camera implements Sendable {
         return new Translation2d(mountForward, mountLeft).plus(fromCamera);
     }
 
+    // push a robot's spot from its near side to its middle
     private Translation2d toRobotMiddle(Translation2d nearSide) {
         Translation2d camera = new Translation2d(mountForward, mountLeft);
         Translation2d fromCamera = nearSide.minus(camera);
@@ -435,6 +456,7 @@ public abstract class Camera implements Sendable {
         return Sighting.Color.UNKNOWN;
     }
 
+    // if the camera's time is weird (in the future, or super old), just use now
     private double believableTime(double cameraTime) {
         double now = now();
         if (cameraTime > now + 0.05 || cameraTime < now - 1.0) {
@@ -443,6 +465,7 @@ public abstract class Camera implements Sendable {
         return cameraTime;
     }
 
+    // where the robot was when the picture was taken
     private Pose2d poseWhenTaken(double timestampSeconds) {
         if (robotPose == null) {
             return null;
@@ -488,6 +511,7 @@ public abstract class Camera implements Sendable {
         }
     }
 
+    // a fake camera for the simulator: you tell it where things are, it "sees" them
     static class SimulatedCamera extends Camera {
         private static final int ROBOT_CLASS = 0;
         private static final int GAME_PIECE_CLASS = 1;

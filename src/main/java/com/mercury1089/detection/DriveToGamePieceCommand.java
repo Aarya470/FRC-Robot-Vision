@@ -9,25 +9,8 @@ import edu.wpi.first.wpilibj2.command.Subsystem;
 import java.util.function.Consumer;
 
 /**
- * Drives toward a game piece the camera sees, turning to face it. Works with any drivetrain that
- * can drive forward and turn.
- *
- * <p>How it works:
- *
- * <ol>
- *   <li>It picks the closest game piece, then sticks with that one piece (it doesn't hop to
- *       another piece that is a bit closer). With usePose(...) on the camera, it follows the piece
- *       by its field position, which works best.
- *   <li>It drives toward the piece, slowing down as it gets close.
- *   <li>Near the robot, the camera often can't see the piece any more (it is under the bumper). If
- *       the piece was close and nearly straight ahead of the intake when the camera lost it, the
- *       robot keeps driving slowly straight at it for as long as that should take, then stops.
- *   <li>It ends when the piece is within the arrive distance, after that last blind push, or if
- *       the camera loses a far away piece for half a second.
- * </ol>
- *
- * <p>While it can see the piece, it keeps going. If something can stop the robot reaching it (a
- * wall, another robot), add a time limit: {@code .withTimeout(3)}.
+ * Drives to a game piece the camera sees, turning to face it. Works with any drivetrain that can
+ * drive forward and turn. Add {@code .withTimeout(3)} if something could block it.
  *
  * <pre>{@code
  * new DriveToGamePieceCommand(
@@ -40,15 +23,21 @@ import java.util.function.Consumer;
  *     .deadlineFor(yourIntakeCommand);
  * }</pre>
  */
+// How it works:
+//   1. pick the closest piece and STICK with that one (don't jump to a different piece)
+//   2. turn toward it and drive at it, slowing down as it gets close
+//   3. right at the end the piece goes under the bumper and the camera can't see it. if it was
+//      close and almost straight ahead, keep driving slowly "blind" for as long as it should take
+//   4. stop when it's close enough, after the blind push, or if a far away piece disappears
 public class DriveToGamePieceCommand extends Command {
-    static final double TURN_GAIN = 3.0;
-    static final double DRIVE_GAIN = 1.5;
-    static final double MAX_TURN_SPEED = 3.0;
-    static final double LOST_TIMEOUT = 0.5;
-    static final double CLOSE_DISTANCE = 1.2;
-    static final double BLIND_SPEED = 0.75;
-    static final double SAME_PIECE_DISTANCE = 0.5;
-    static final double BLIND_MAX_ANGLE_DEGREES = 15.0;
+    static final double TURN_GAIN = 3.0; // how hard it turns toward the piece
+    static final double DRIVE_GAIN = 1.5; // how fast it drives for how far away the piece is
+    static final double MAX_TURN_SPEED = 3.0; // rad/s
+    static final double LOST_TIMEOUT = 0.5; // give up if a piece vanishes for this long
+    static final double CLOSE_DISTANCE = 1.2; // a piece closer than this can do the blind push
+    static final double BLIND_SPEED = 0.75; // how fast the blind push goes (m/s)
+    static final double SAME_PIECE_DISTANCE = 0.5; // a sighting this close to our piece is still our piece
+    static final double BLIND_MAX_ANGLE_DEGREES = 15.0; // only blind push if the piece was almost straight ahead
 
     private final Camera camera;
     private final Consumer<ChassisSpeeds> driveRobotRelative;
@@ -57,8 +46,8 @@ public class DriveToGamePieceCommand extends Command {
     private final double arriveDistance;
     private boolean arrived = false;
     private double lastSeenTime = 0.0;
-    private Translation2d lockedPiece = null;
-    private Translation2d lockedPieceOnField = null;
+    private Translation2d lockedPiece = null; // the piece we picked (from the robot)
+    private Translation2d lockedPieceOnField = null; // same piece, on the field (if the camera has usePose)
     private boolean drivingBlind = false;
     private double blindSeconds = 0.0;
 
@@ -99,6 +88,7 @@ public class DriveToGamePieceCommand extends Command {
     public void execute() {
         Sighting seen = findLockedPiece();
 
+        // we can see it: drive at it
         if (seen != null) {
             Translation2d piece = seen.getRobotRelativePosition();
             lockedPiece = piece;
@@ -114,6 +104,7 @@ public class DriveToGamePieceCommand extends Command {
             return;
         }
 
+        // we can't see it. if it was close and straight ahead, do the blind push. otherwise wait
         boolean wasClose = lockedPiece != null && lockedPiece.getNorm() < CLOSE_DISTANCE;
         boolean wasAhead = lockedPiece != null && Math.abs(angleFromIntake(lockedPiece)) <= BLIND_MAX_ANGLE_DEGREES;
         if (!wasClose || !wasAhead) {
@@ -121,6 +112,7 @@ public class DriveToGamePieceCommand extends Command {
             return;
         }
 
+        // start the blind push: work out how long it should take to get there
         if (!drivingBlind) {
             drivingBlind = true;
             double distanceLeft = Math.max(0.0, lockedPiece.getNorm() - arriveDistance);
@@ -148,6 +140,7 @@ public class DriveToGamePieceCommand extends Command {
         driveRobotRelative.accept(new ChassisSpeeds());
     }
 
+    // find our piece in what the camera sees now (null if it's not there)
     private Sighting findLockedPiece() {
         if (lockedPiece == null) {
             return camera.getClosestGamePiece();
@@ -174,6 +167,7 @@ public class DriveToGamePieceCommand extends Command {
         return best;
     }
 
+    // which way the piece is from the intake (0 = right in front of it)
     private double angleFromIntake(Translation2d piece) {
         double angle = Math.toDegrees(Math.atan2(piece.getY(), piece.getX()));
         if (intakeOnBack) {
@@ -182,6 +176,7 @@ public class DriveToGamePieceCommand extends Command {
         return angle;
     }
 
+    // the time now (tests swap this out)
     double now() {
         return Timer.getFPGATimestamp();
     }
@@ -198,6 +193,8 @@ public class DriveToGamePieceCommand extends Command {
         return new ChassisSpeeds(speed, 0.0, 0.0);
     }
 
+    // turn toward the target, and drive forward more the more we're facing it
+    // (cos = 1 when facing it, 0 when it's off to the side, so we don't drive sideways past it)
     static ChassisSpeeds speedsToward(Translation2d target, double maxSpeed, boolean intakeOnBack) {
         double angleToTarget = Math.atan2(target.getY(), target.getX());
         if (intakeOnBack) {

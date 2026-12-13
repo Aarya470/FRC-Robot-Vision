@@ -3,6 +3,7 @@ package com.mercury1089.detection;
 import edu.wpi.first.math.geometry.Translation2d;
 
 /** One robot or game piece that a camera sees. */
+// Just holds the info. Camera.java makes these.
 public class Sighting {
     /** What was seen */
     public enum Type {
