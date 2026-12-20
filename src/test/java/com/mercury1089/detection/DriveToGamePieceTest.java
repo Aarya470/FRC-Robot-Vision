@@ -172,4 +172,35 @@ public class DriveToGamePieceTest {
         ChassisSpeeds s = DriveToGamePieceCommand.speedsToward(new Translation2d(0.4, 0), 3.0, false);
         assertEquals(0.6, s.vxMetersPerSecond, 1e-9);
     }
+
+    @Test
+    public void withoutAPoseALostFarPieceDoesNotTurnIntoAnotherPiece() {
+        camera.pieces.add(new Translation2d(3, 0));
+        command.initialize();
+        loop();
+        camera.pieces.clear();
+        camera.pieces.add(new Translation2d(2, 1.5)); // a different piece
+        loop();
+        assertEquals(0.0, lastSpeeds.vxMetersPerSecond, 1e-9, "stops instead of going to the other piece");
+        assertEquals(0.0, lastSpeeds.omegaRadiansPerSecond, 1e-9);
+        for (int i = 0; i < 30; i++) {
+            loop();
+        }
+        assertTrue(command.isFinished());
+    }
+
+    @Test
+    public void withoutAPoseFindsThePieceAgainDuringTheBlindPush() {
+        camera.pieces.add(new Translation2d(1.15, 0));
+        command.initialize();
+        loop();
+        camera.pieces.clear();
+        for (int i = 0; i < 40; i++) { // 0.8 s of blind push at 0.75 m/s = 0.6 m closer
+            loop();
+        }
+        assertFalse(command.isFinished());
+        camera.pieces.add(new Translation2d(0.55, 0));
+        loop();
+        assertEquals(1.5 * 0.55, lastSpeeds.vxMetersPerSecond, 1e-9, "drives at the piece it sees again");
+    }
 }

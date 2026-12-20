@@ -24,8 +24,15 @@ public class Sighting {
     private final Translation2d robotRelativePosition;
     private final Translation2d fieldPosition;
     private final double timestampSeconds;
+    private final boolean cutOff;
 
     Sighting(Type type, Color color, int classId, Translation2d robotRelativePosition, Translation2d fieldPosition, double timestampSeconds) {
+        this(type, color, classId, robotRelativePosition, fieldPosition, timestampSeconds, false);
+    }
+
+    Sighting(Type type, Color color, int classId, Translation2d robotRelativePosition, Translation2d fieldPosition, double timestampSeconds,
+            boolean cutOff) {
+        this.cutOff = cutOff;
         this.type = type;
         this.color = color;
         this.classId = classId;
@@ -82,6 +89,15 @@ public class Sighting {
     /** @return when the camera took the picture, in seconds (FPGA time) */
     public double getTimestampSeconds() {
         return timestampSeconds;
+    }
+
+    /**
+     * @return true if its box ran off the bottom of the picture (needs imageHeight(...)). Then the
+     *     camera can't see where it touches the floor, so the distance is only a guess: it is at
+     *     least this close, maybe closer
+     */
+    public boolean isCutOff() {
+        return cutOff;
     }
 
     @Override

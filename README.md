@@ -48,6 +48,8 @@ Camera frontCamera = Camera.limelight("limelight-front")   // or Camera.photonVi
 - **tiltDown**: degrees tilted down (0 = level)
 - **facing**: 0 = forward, 90 = left, 180 = backward, -90 = right
 
+**How it finds where things are.** The camera says which way each box is. A Limelight, or a PhotonVision camera without a calibration, gives the middle of the box, and the library uses `robotHeight(...)` / `gamePieceHeight(...)` as how high that is. With a **calibrated PhotonVision camera**, robots use the bottom of their box instead, where they touch the floor, so a robot's height doesn't matter. Robots are then moved from their near side to their middle. Game pieces always use the middle of the box and `gamePieceHeight(...)`. So for PhotonVision, calibrate the detection camera on PhotonVision's Cameras page at the same resolution as the object detection pipeline, and set `imageHeight(...)` (below).
+
 Mount the camera well above (or below) the middle of the things it looks for. A camera at the same height looks straight across at them, so it can't tell how far away they are. `tools/camera_check.py` checks your numbers with one tape measurement (`python tools/camera_check.py --help`).
 
 **Classes.** Your detection model gives each thing a class number. Tell the camera which is which: `redRobotClasses(...)` and `blueRobotClasses(...)` if the model tells alliances apart, `robotClasses(...)` if it doesn't, and `gamePieceClasses(...)`. Classes you don't list are ignored. With no classes at all, it sees nothing.
@@ -55,7 +57,8 @@ Mount the camera well above (or below) the middle of the things it looks for. A 
 **Optional:**
 
 - `usePose(() -> drivetrain.getPose())`: sightings also get field positions
-- `robotHeight(meters)` (default 0.4) and `gamePieceHeight(meters)` (default 0.08): how high the middle of each is
+- `robotHeight(meters)` (default 0.4) and `gamePieceHeight(meters)` (default 0.08): how high the middle of each is. `robotHeight` isn't used by a calibrated PhotonVision camera
+- `imageHeight(pixels)`: how tall the picture is, in pixels (480 for a LifeCam at 640x480). For a calibrated PhotonVision camera: a robot so close that its box runs off the bottom of the picture is then placed closer instead of too far
 - `maxDistance(meters)` (default 8): ignore anything farther
 
 ## Ask what it sees
@@ -68,7 +71,9 @@ Mount the camera well above (or below) the middle of the things it looks for. A 
 | `getRobots()`, `getGamePieces()` | a list of `Sighting`s |
 | `getStatus()` | `"OK"`, or why it sees nothing |
 
-A `Sighting` has `getDistanceMeters()`, `getAngleDegrees()` (0 ahead, 90 left), `getRobotRelativePosition()` (x forward, y left), `getFieldPosition()` (`null` without `usePose`), `isRobot()`, `isGamePiece()`, `getColor()` (`RED`, `BLUE` or `UNKNOWN`) and `getClassId()`.
+A `Sighting` has `getDistanceMeters()`, `getAngleDegrees()` (0 ahead, 90 left), `getRobotRelativePosition()` (x forward, y left), `getFieldPosition()` (`null` without `usePose`), `isRobot()`, `isGamePiece()`, `getColor()` (`RED`, `BLUE` or `UNKNOWN`), `getClassId()` and `isCutOff()` (the robot's box ran off the bottom of the picture, so it is at least this close and maybe closer; needs `imageHeight(...)`).
+
+`getFacingDegrees()` gives which way the camera faces on the robot. If the robot's pose is reset (it jumps farther than a robot can drive), the camera forgets what it saw with the old pose.
 
 ## Commands and triggers
 
@@ -102,8 +107,9 @@ Each season has new game pieces, so you need a new model after kickoff. Nothing 
    - **PhotonVision**: PhotonVision runs models on an Orange Pi 5 or Rubik Pi 3. It doesn't train models, but it has a notebook that converts them. Upload the model on the **Object Detection** tab of its settings page. See [About Object Detection](https://docs.photonvision.org/en/latest/docs/objectDetection/about-object-detection.html).
 4. **Find the class numbers.** The camera's web page shows the class number of each box. They follow the order of the names in your labels.
 5. **Update your robot code** in one place: the `...Classes(...)` numbers, `gamePieceHeight(...)` (the middle of the new game piece, in meters), and `robotHeight(...)` if needed.
-6. **Check the camera height.** The camera's lens must be at least about 0.15 m above or below the middle of what it looks for, or it can't tell how far away it is. Run `tools/camera_check.py` with a game piece at a measured distance.
-7. **Test it**: put the dashboard entry on screen and check the status says `OK` and the distances are right.
+6. **Calibrate the camera (PhotonVision).** Calibrate it in PhotonVision at the pipeline's resolution, so robot distances use the bottom of each box, and set `imageHeight(...)` to the picture's height in pixels.
+7. **Check the camera height.** The camera's lens must be at least about 0.15 m above or below the middle of what it looks for, or it can't tell how far away it is. Run `tools/camera_check.py` with a game piece at a measured distance.
+8. **Test it**: put the dashboard entry on screen and check the status says `OK` and the distances are right.
 
 ## Staying up to date (automatic)
 
@@ -130,12 +136,14 @@ This shows the status and how many robots and game pieces it sees. If the status
 | --- | --- |
 | `Sees nothing` | Working, but nothing is in view. If the camera's own page shows a box anyway, use version 2.0.1 or newer |
 | `No data from limelight-front ...` | Check the name, and that the camera is on. For PhotonVision, also that PhotonLib's version matches |
-| `No new pictures from limelight-front` | The Limelight stopped sending pictures. Check it is running a neural detector pipeline |
+| `No new pictures from limelight-front` | The camera stopped sending pictures. Check it is running a neural detector (Limelight) or object detection (PhotonVision) pipeline |
+| `Robot is closer than the bottom of the picture` | Working: a robot is so close its box runs off the bottom of the picture (needs `imageHeight(...)`) |
+| `Pictures arrive too late ...` | Pictures are more than 0.5 s old when they get to the robot. Check the camera's network connection, and PhotonVision's time sync if it says so |
 | `No classes set: ...` | Add `robotClasses(...)` or `gamePieceClasses(...)` |
 | `Not mounted: call mountedAt(...)` | Add `mountedAt(...)` |
 | `Ignored class 3` | The model sees class 3 but you didn't list it |
-| `Can't place what it sees: ...` | Check the height and tilt in `mountedAt(...)` |
-| `Farther than maxDistance` | It only sees things farther than `maxDistance(...)` |
+| `Can't place what it sees: ...` | Check the height and tilt in `mountedAt(...)`. If it says the robot may be taller than `robotHeight(...)`, calibrate the PhotonVision camera or set `robotHeight(...)` |
+| `Farther than maxDistance` | It only sees things farther than `maxDistance(...)`. If it says the robot may be taller, see the line above |
 
 ## Making a release (maintainers)
 

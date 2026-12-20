@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.3
+
+- Fixed: robot distances from PhotonVision were wrong for robots that aren't about 0.8 m tall, and tall robots weren't seen at all. A calibrated PhotonVision camera now places robots by the bottom of their box, where they touch the floor, so the distance doesn't depend on how tall they are. `robotHeight(...)` is then not used. Game pieces still use the middle of the box and `gamePieceHeight(...)`.
+- **Calibrate your detection camera in PhotonVision, at the same resolution as the object detection pipeline**, so robot distances use the bottom of the box. Without a calibration it uses the middle of the box like before, prints a warning once, and the "Can't place" and "Farther than maxDistance" statuses say the robot may be taller than `robotHeight(...)`.
+- New: `imageHeight(pixels)`, how tall the camera's picture is (480 for a LifeCam at 640x480). With it, a robot so close that its bumper runs off the bottom of the picture is placed closer instead of too far, and the status says `Robot is closer than the bottom of the picture`.
+- Fixed: a bad angle or mount number (NaN or infinity) could show up as a robot at "NaN" with status `OK`. Those are now never reported.
+- Fixed: `DriveToGamePieceCommand` without `usePose` could switch to a different game piece when its piece went under the bumper. It now does the blind push or stops, the same as with a pose. Without a pose it keeps track of its piece from the speeds it sends, so a short gap in what the camera sees doesn't lose it.
+- Pictures that are more than 0.5 s old when they arrive are dropped, with the status `Pictures arrive too late ...`. If PhotonVision's time sync isn't working, the picture's age comes from PhotonVision's own latency instead.
+- A PhotonVision camera that stays connected but stops sending pictures now shows `No new pictures from ...`, like a Limelight.
+- New: `Sighting.isCutOff()`, true when a robot's box ran off the bottom of the picture (with `imageHeight(...)`). Its distance is then only "at least this close", so code that tracks robots can tell not to trust it moving away.
+- New: `Camera.getFacingDegrees()`, which way the camera faces on the robot (from `mountedAt`).
+- Fixed: when the robot's pose is reset (a jump farther than a robot can drive, like at the start of auto), the camera forgets its old poses and what it saw with them. Before, a picture taken just before the reset could put a robot at its pre-reset spot on the field.
+
 ## 2.0.2
 
 - The code is rewritten in the same simple style as FRC Team 1089's robot code: 4-space indents, plain `if`/`else` instead of `? :`, `new WaitUntilCommand(...)` instead of `Commands.waitUntil(...)`, and fewer comments. Nothing a team calls has changed, and every test still passes.

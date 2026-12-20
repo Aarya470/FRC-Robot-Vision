@@ -1,11 +1,15 @@
 package com.mercury1089.detection;
 
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.math.geometry.Twist2d;
+import edu.wpi.first.math.interpolation.TimeInterpolatableBuffer;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -38,6 +42,7 @@ public class DriveToGamePieceCommand extends Command {
     static final double BLIND_SPEED = 0.75; // how fast the blind push goes (m/s)
     static final double SAME_PIECE_DISTANCE = 0.5; // a sighting this close to our piece is still our piece
     static final double BLIND_MAX_ANGLE_DEGREES = 15.0; // only blind push if the piece was almost straight ahead
+    static final double MAX_EXTRA_MATCH_DISTANCE = 0.5; // without a pose, how much farther off our piece may be after a gap
 
     private final Camera camera;
     private final Consumer<ChassisSpeeds> driveRobotRelative;
@@ -50,6 +55,15 @@ public class DriveToGamePieceCommand extends Command {
     private Translation2d lockedPieceOnField = null; // same piece, on the field (if the camera has usePose)
     private boolean drivingBlind = false;
     private double blindSeconds = 0.0;
+
+    // without usePose: where we think the robot went, from the speeds we sent it (a rough pose of our own).
+    // the locked piece is kept in this pose's frame so it stays put while the robot drives
+    private Pose2d guessedPose = new Pose2d();
+    private final TimeInterpolatableBuffer<Pose2d> guessedPoseHistory = TimeInterpolatableBuffer.createBuffer(1.5);
+    private ChassisSpeeds lastSent = new ChassisSpeeds();
+    private double lastExecuteTime = -1;
+    private double lastMatchTime = 0.0;
+    private Translation2d lockedPieceGuessed = null; // the locked piece, in the guessed pose's frame
 
     /**
      * @param camera the camera that sees game pieces
@@ -82,10 +96,17 @@ public class DriveToGamePieceCommand extends Command {
         lockedPieceOnField = null;
         drivingBlind = false;
         lastSeenTime = now();
+        lastMatchTime = now();
+        guessedPose = new Pose2d();
+        guessedPoseHistory.clear();
+        lastSent = new ChassisSpeeds();
+        lastExecuteTime = now();
+        lockedPieceGuessed = null;
     }
 
     @Override
     public void execute() {
+        updateGuessedPose();
         Sighting seen = findLockedPiece();
 
         // we can see it: drive at it
@@ -93,14 +114,17 @@ public class DriveToGamePieceCommand extends Command {
             Translation2d piece = seen.getRobotRelativePosition();
             lockedPiece = piece;
             lockedPieceOnField = seen.getFieldPosition();
+            Pose2d then = guessedPoseAt(seen.getTimestampSeconds());
+            lockedPieceGuessed = then.getTranslation().plus(piece.rotateBy(then.getRotation()));
             drivingBlind = false;
             lastSeenTime = now();
+            lastMatchTime = now();
             if (piece.getNorm() <= arriveDistance) {
                 arrived = true;
-                driveRobotRelative.accept(new ChassisSpeeds());
+                drive(new ChassisSpeeds());
                 return;
             }
-            driveRobotRelative.accept(speedsToward(piece, maxSpeed, intakeOnBack));
+            drive(speedsToward(piece, maxSpeed, intakeOnBack));
             return;
         }
 
@@ -108,7 +132,7 @@ public class DriveToGamePieceCommand extends Command {
         boolean wasClose = lockedPiece != null && lockedPiece.getNorm() < CLOSE_DISTANCE;
         boolean wasAhead = lockedPiece != null && Math.abs(angleFromIntake(lockedPiece)) <= BLIND_MAX_ANGLE_DEGREES;
         if (!wasClose || !wasAhead) {
-            driveRobotRelative.accept(new ChassisSpeeds());
+            drive(new ChassisSpeeds());
             return;
         }
 
@@ -121,10 +145,10 @@ public class DriveToGamePieceCommand extends Command {
         }
         if (now() - lastSeenTime >= blindSeconds) {
             arrived = true;
-            driveRobotRelative.accept(new ChassisSpeeds());
+            drive(new ChassisSpeeds());
             return;
         }
-        driveRobotRelative.accept(blindSpeeds());
+        drive(blindSpeeds());
     }
 
     @Override
@@ -146,25 +170,54 @@ public class DriveToGamePieceCommand extends Command {
             return camera.getClosestGamePiece();
         }
 
+        // without a pose the guessed pose isn't exact (the robot doesn't move exactly as told), so
+        // the longer since we last matched, the farther off our piece may be
+        double extra = Math.min(maxSpeed * (now() - lastMatchTime), MAX_EXTRA_MATCH_DISTANCE);
+
         Sighting best = null;
-        double bestDistance = SAME_PIECE_DISTANCE;
+        double bestDistance = Double.POSITIVE_INFINITY;
         for (Sighting sighting : camera.getGamePieces()) {
             double distance;
+            double allowed;
             if (lockedPieceOnField != null && sighting.getFieldPosition() != null) {
                 distance = sighting.getFieldPosition().getDistance(lockedPieceOnField);
+                allowed = SAME_PIECE_DISTANCE;
             } else {
-                distance = sighting.getRobotRelativePosition().getDistance(lockedPiece);
+                // where our piece should be in this picture, from the guessed pose when it was taken
+                Pose2d then = guessedPoseAt(sighting.getTimestampSeconds());
+                Translation2d expected = lockedPieceGuessed.minus(then.getTranslation()).rotateBy(then.getRotation().unaryMinus());
+                distance = sighting.getRobotRelativePosition().getDistance(expected);
+                allowed = SAME_PIECE_DISTANCE + extra;
             }
-            if (distance <= bestDistance) {
+            if (distance <= allowed && distance < bestDistance) {
                 best = sighting;
                 bestDistance = distance;
             }
         }
-
-        if (best == null && lockedPieceOnField == null) {
-            return camera.getClosestGamePiece();
-        }
+        // null if our piece isn't there. never switch to a different piece
         return best;
+    }
+
+    // move the guessed pose by the speeds we sent last loop
+    private void updateGuessedPose() {
+        double now = now();
+        double dt = Math.max(0.0, now - lastExecuteTime);
+        lastExecuteTime = now;
+        guessedPose = guessedPose.exp(new Twist2d(lastSent.vxMetersPerSecond * dt, lastSent.vyMetersPerSecond * dt, lastSent.omegaRadiansPerSecond * dt));
+        guessedPoseHistory.addSample(now, guessedPose);
+    }
+
+    private Pose2d guessedPoseAt(double timestampSeconds) {
+        Optional<Pose2d> then = guessedPoseHistory.getSample(timestampSeconds);
+        if (then.isPresent()) {
+            return then.get();
+        }
+        return guessedPose;
+    }
+
+    private void drive(ChassisSpeeds speeds) {
+        lastSent = speeds;
+        driveRobotRelative.accept(speeds);
     }
 
     // which way the piece is from the intake (0 = right in front of it)
